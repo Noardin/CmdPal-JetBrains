@@ -80,6 +80,11 @@ internal sealed class JetBrainsProjectDiscovery : IDisposable
                     continue;
                 }
 
+                if (IsDefaultRootDirectory(normalized))
+                {
+                    continue;
+                }
+
                 var key = $"{ideKind}:{normalized}";
                 if (!seen.Add(key))
                 {
@@ -186,6 +191,20 @@ internal sealed class JetBrainsProjectDiscovery : IDisposable
         }
 
         return normalized.Trim();
+    }
+
+    private static bool IsDefaultRootDirectory(string path)
+    {
+        var lastSegment = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (string.IsNullOrWhiteSpace(lastSegment))
+        {
+            return false;
+        }
+
+        return lastSegment.Equals("IdeaProjects", StringComparison.OrdinalIgnoreCase) ||
+               lastSegment.Equals("PyCharmProjects", StringComparison.OrdinalIgnoreCase) ||
+               lastSegment.Equals("WebStormProjects", StringComparison.OrdinalIgnoreCase) ||
+               lastSegment.Equals("RiderProjects", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryGetIdeKind(string ideDirectory, out JetBrainsIdeKind kind, out string ideName)
