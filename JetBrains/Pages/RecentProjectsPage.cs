@@ -22,6 +22,9 @@ internal sealed partial class RecentProjectsPage : DynamicListPage, IDisposable
         Title = "JetBrains Projects";
         Name = "Recent Projects";
         PlaceholderText = "Search JetBrains projects";
+        ShowDetails = true;
+
+        _discovery.ChangeHandler += (_, _) => RaiseItemsChanged();
     }
 
     public override void UpdateSearchText(string oldSearch, string newSearch) => RaiseItemsChanged();
@@ -30,12 +33,14 @@ internal sealed partial class RecentProjectsPage : DynamicListPage, IDisposable
     {
         var projects = _discovery.GetProjects();
         var filtered = FilterProjects(projects, SearchText);
+        var ideInfoGroups = filtered.GroupBy(p => p.IdeKind);
+
         if (filtered.Count == 0)
         {
             return [CreateStatusItem("No projects found", "Open a project in JetBrains to populate recent projects.")];
         }
 
-        return filtered.Select(project => (IListItem)new ProjectListItem(project, _locator)).ToArray();
+        return ideInfoGroups.SelectMany(group => new Section(group.First().IdeDisplayName, group.Select(p => new ProjectListItem(p, _locator)).ToArray())).ToArray();
     }
 
     private static IListItem CreateStatusItem(string title, string subtitle)

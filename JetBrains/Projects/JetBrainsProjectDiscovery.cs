@@ -10,12 +10,13 @@ using System.Xml.Linq;
 
 namespace JetBrains.Projects;
 
-internal sealed class JetBrainsProjectDiscovery : IDisposable
+internal sealed partial class JetBrainsProjectDiscovery : IDisposable
 {
     private readonly object _sync = new();
     private IReadOnlyList<JetBrainsProjectInfo> _cachedProjects = [];
     private bool _cacheDirty = true;
     private FileSystemWatcher? _watcher;
+    public event EventHandler? ChangeHandler;
 
     public IReadOnlyList<JetBrainsProjectInfo> GetProjects()
     {
@@ -294,6 +295,7 @@ internal sealed class JetBrainsProjectDiscovery : IDisposable
         {
             _cacheDirty = true;
         }
+        ChangeHandler?.Invoke(sender, e);
     }
 
     public void Dispose()

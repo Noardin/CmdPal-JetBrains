@@ -6,11 +6,17 @@ using JetBrains.Commands;
 using JetBrains.Projects;
 using Microsoft.CommandPalette.Extensions;
 using Microsoft.CommandPalette.Extensions.Toolkit;
+using System;
+using System.Linq;
 
 namespace JetBrains.Pages;
 
 internal sealed partial class ProjectListItem : ListItem
 {
+    private readonly Lazy<Details> _details;
+
+    public override IDetails? Details { get => _details.Value; set => base.Details = value; }
+
     public ProjectListItem(JetBrainsProjectInfo project, JetBrainsIdeLocator locator)
         : base(new OpenProjectCommand(project, locator))
     {
@@ -19,8 +25,32 @@ internal sealed partial class ProjectListItem : ListItem
         Icon = GetIdeIcon(project.IdeKind);
         Tags = [new Tag(project.IdeDisplayName)];
 
-        MoreCommands =
-        [
+        
+        CommandContextItem[] commands = BuildCommands(project);
+        MoreCommands = commands;
+
+        ProjectDetailsBuilder detailsBuilder = new();
+        detailsBuilder.WithCommands(commands: [.. commands.Select(item => item.Command)]);
+
+        _details = new Lazy<Details>(() => detailsBuilder.Build(project));
+    }
+
+    private static IIconInfo GetIdeIcon(JetBrainsIdeKind kind)
+    {
+        return kind switch
+        {
+            JetBrainsIdeKind.IntelliJIdea => IconHelpers.FromRelativePath("Assets\\IntelliJ_IDEA_icon.png"),
+            JetBrainsIdeKind.PyCharm => IconHelpers.FromRelativePath("Assets\\PyCharm_icon.png"),
+            JetBrainsIdeKind.WebStorm => IconHelpers.FromRelativePath("Assets\\WebStorm_icon.png"),
+            JetBrainsIdeKind.Rider => IconHelpers.FromRelativePath("Assets\\Rider_icon.png"),
+            _ => IconHelpers.FromRelativePath("Assets\\Toolbox_icon.png"),
+        };
+    }
+
+    private static CommandContextItem[] BuildCommands(JetBrainsProjectInfo project)
+    {
+        return
+       [
             new CommandContextItem(new CopyTextCommand(project.Path)
             {
                 Name = "Copy Path",
@@ -38,17 +68,5 @@ internal sealed partial class ProjectListItem : ListItem
                 Title = "Open Terminal",
             },
         ];
-    }
-
-    private static IIconInfo GetIdeIcon(JetBrainsIdeKind kind)
-    {
-        return kind switch
-        {
-            JetBrainsIdeKind.IntelliJIdea => IconHelpers.FromRelativePath("Assets\\IntelliJ_IDEA_icon.png"),
-            JetBrainsIdeKind.PyCharm => IconHelpers.FromRelativePath("Assets\\PyCharm_icon.png"),
-            JetBrainsIdeKind.WebStorm => IconHelpers.FromRelativePath("Assets\\WebStorm_icon.png"),
-            JetBrainsIdeKind.Rider => IconHelpers.FromRelativePath("Assets\\Rider_icon.png"),
-            _ => IconHelpers.FromRelativePath("Assets\\Toolbox_icon.png"),
-        };
     }
 }
