@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using JetBrains.Commands;
 using JetBrains.Projects;
 using LibGit2Sharp;
 using Microsoft.CommandPalette.Extensions;
